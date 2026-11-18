@@ -265,6 +265,7 @@
                             style="@style/InfoTile">
 
                             <TextView
+                                android:id="@+id/stockTileLabel"
                                 style="@style/InfoTileLabel"
                                 android:text="STOK KODU" />
 

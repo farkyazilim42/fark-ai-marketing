@@ -50,3 +50,20 @@ object PriceFormatter {
         return if (label == "₺") "$label$text" else "$text $label"
     }
 }
+
+/**
+ * Stock-tile code for a price-list amount: `TSF` plus the price in kuruş, digits only.
+ * 1999,90 TL → TSF199990, 239,90 TL → TSF23990, 100,00 TL → TSF10000.
+ * No dots, commas, spaces, or currency label.
+ */
+object TsfFormat {
+    fun format(amount: Double): String {
+        val kurus = BigDecimal.valueOf(amount)
+            .setScale(2, RoundingMode.HALF_UP)
+            .movePointRight(2)
+            .setScale(0, RoundingMode.UNNECESSARY)
+            .toBigInteger()
+            .toString()
+        return "TSF$kurus"
+    }
+}

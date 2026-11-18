@@ -116,6 +116,29 @@ class PriceFormatterTest {
     }
 }
 
+class TsfFormatTest {
+    @Test fun formatsListedExamplesAndWholeLira() {
+        assertEquals("TSF199990", TsfFormat.format(1999.90)) // 1999,90 TL
+        assertEquals("TSF23990", TsfFormat.format(239.90)) // 239,90 TL
+        assertEquals("TSF10000", TsfFormat.format(100.0)) // 100,00 TL, whole lira still encodes kuruş
+    }
+
+    @Test fun noPunctuationOrCurrency() {
+        listOf(1999.90, 239.90, 100.0, 42.50, 0.0).forEach { amount ->
+            val code = TsfFormat.format(amount)
+            assertTrue(code, code.matches(Regex("TSF\\d+")))
+            assertTrue(code, !code.contains("TL") && !code.contains(',') && !code.contains('.') && !code.contains(' '))
+        }
+        assertEquals("TSF4250", TsfFormat.format(42.50))
+        assertEquals("TSF0", TsfFormat.format(0.0))
+    }
+
+    @Test fun roundsHalfUpToKurusLikeThePriceDisplay() {
+        assertEquals("TSF235", TsfFormat.format(2.345)) // 2,35 TL
+        assertEquals("TSF4200", TsfFormat.format(42.0))
+    }
+}
+
 class JtdsUrlTest {
     private val base = DbConfig("192.168.1.10", null, "", "fiyatgor", "x;y", "MikroDB_V17_FIRMA", 5, 5)
 

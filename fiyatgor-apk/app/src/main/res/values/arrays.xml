@@ -45,6 +45,21 @@
         <item>tab</item>
         <item>timeout</item>
     </string-array>
+    <string-array name="stock_tile_entries">
+        <item>STOK KODU</item>
+        <item>1.FİYAT</item>
+        <item>2.FİYAT</item>
+        <item>3.FİYAT</item>
+        <item>4.FİYAT</item>
+    </string-array>
+    <string-array name="stock_tile_values">
+        <item>stock_code</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
+
     <string-array name="subtitle_entries">
         <item>Gösterme</item>
         <item>Kısa isim (sto_kisa_ismi)</item>

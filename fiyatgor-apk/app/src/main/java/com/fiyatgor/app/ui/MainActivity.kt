@@ -431,7 +431,9 @@ class MainActivity : AppCompatActivity() {
         b.vatNote.text = vat
         setVisible(b.vatNote, settings.showVatNote && vat.isNotEmpty())
 
-        b.stockCodeValue.text = p.stockCode
+        val tile = settings.stockTileMode
+        b.stockTileLabel.text = tile.tileTitle
+        b.stockCodeValue.text = tile.tileValue(p.stockCode, p.tileListPrice)
         b.barcodeValue.text = p.barcode
         b.barcodeGraphic.setCode(p.barcode)
         b.unitValue.text = p.unitName?.takeIf { it.isNotBlank() }

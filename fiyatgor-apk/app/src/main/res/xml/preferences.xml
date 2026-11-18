@@ -23,6 +23,7 @@
         <SwitchPreferenceCompat app:key="show_vat_note" app:title="&quot;KDV Dahil/Hariç&quot; yazısını göster" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="stock_code_fallback" app:title="Barkod yoksa stok kodu olarak ara" app:defaultValue="true" app:iconSpaceReserved="false" />
         <ListPreference app:key="currency_symbol" app:title="Para birimi gösterimi" app:entries="@array/currency_entries" app:entryValues="@array/currency_values" app:defaultValue="TL" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
+        <ListPreference app:key="stock_tile_mode" app:title="STOK KODU kutusunda göster" app:entries="@array/stock_tile_entries" app:entryValues="@array/stock_tile_values" app:defaultValue="stock_code" app:useSimpleSummaryProvider="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="show_stock_code" app:title="Stok kodunu göster" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="show_barcode" app:title="Barkodu göster" app:defaultValue="true" app:iconSpaceReserved="false" />
         <SwitchPreferenceCompat app:key="show_unit" app:title="Birimi göster" app:defaultValue="true" app:iconSpaceReserved="false" />

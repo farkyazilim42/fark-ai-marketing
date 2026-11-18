@@ -40,10 +40,12 @@ class AppSettings(context: Context) {
         vatMode = VatMode.from(str(K.VAT_MODE, "as_is")),
         fallbackToStockCode = bool(K.STOCK_CODE_FALLBACK, true),
         subtitleColumn = str(K.SUBTITLE_FIELD, "sto_kisa_ismi").trim().takeIf { it.isNotEmpty() && it != "none" },
+        tilePriceList = stockTileMode.priceList,
     )
 
     val currencySymbol get() = str(K.CURRENCY_SYMBOL, "TL")
     val showStockCode get() = bool(K.SHOW_STOCK_CODE, true)
+    val stockTileMode get() = StockTileMode.fromPref(str(K.STOCK_TILE, StockTileMode.STOCK_CODE.prefValue))
     val showBarcode get() = bool(K.SHOW_BARCODE, true)
     val showUnit get() = bool(K.SHOW_UNIT, true)
     val showVatNote get() = bool(K.SHOW_VAT_NOTE, true)
@@ -115,6 +117,7 @@ class AppSettings(context: Context) {
         const val STOCK_CODE_FALLBACK = "stock_code_fallback"
         const val CURRENCY_SYMBOL = "currency_symbol"
         const val SHOW_STOCK_CODE = "show_stock_code"
+        const val STOCK_TILE = "stock_tile_mode"
         const val SHOW_BARCODE = "show_barcode"
         const val SHOW_UNIT = "show_unit"
         const val SHOW_VAT_NOTE = "show_vat_note"

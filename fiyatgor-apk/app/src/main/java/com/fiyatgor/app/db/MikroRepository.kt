@@ -15,6 +15,11 @@ data class LookupOptions(
     val fallbackToStockCode: Boolean = true,
     /** STOKLAR column shown under the name (e.g. sto_kisa_ismi); read only if present in the row. */
     val subtitleColumn: String? = null,
+    /**
+     * When set, the STOK KODU tile shows this list (`sfiyat_listesirano`) instead of `sto_kod`.
+     * Only this list is queried; a missing row stays missing.
+     */
+    val tilePriceList: Int? = null,
 )
 
 data class Product(
@@ -26,6 +31,11 @@ data class Product(
     val price: DisplayPrice?,
     val currency: Int,
     val priceDepot: Int?,
+    /**
+     * Price chosen from [LookupOptions.tilePriceList] with the same depot/unit priority as [price].
+     * Null when that list has no row. Ignored while the tile still shows the stock code.
+     */
+    val tileListPrice: Double? = null,
 )
 
 sealed class LookupResult {
@@ -120,26 +130,13 @@ class MikroRepository {
         }
         if (row == null) return LookupResult.NotFound(barcode)
 
-        val prices = prepare(c, MikroQueries.PRICES_FOR_STOCK, cfg).run {
-            setString(1, row.stockCode)
-            setInt(2, opts.priceList)
-            executeQuery().use { rs ->
-                buildList {
-                    while (rs.next()) {
-                        add(
-                            PriceRow(
-                                price = rs.getDouble(1),
-                                depot = rs.getInt(2),
-                                unitPointer = rs.getInt(3),
-                                currency = rs.getInt(4),
-                                paymentPlan = rs.getInt(5),
-                            )
-                        )
-                    }
-                }
-            }
-        }
+        val prices = loadPrices(c, cfg, row.stockCode, opts.priceList)
         val chosen = PriceSelector.select(prices, opts.depot, row.barcodeUnit, opts.allowAnyDepot)
+        // The tile list is queried on its own. An empty result stays empty; the main list is not a fallback.
+        val tileListPrice = opts.tilePriceList?.let { listNo ->
+            val tileRows = if (listNo == opts.priceList) prices else loadPrices(c, cfg, row.stockCode, listNo)
+            PriceSelector.select(tileRows, opts.depot, row.barcodeUnit, opts.allowAnyDepot)?.price
+        }
 
         val display = chosen?.let {
             val kdvDahil = listKdvDahil(c, cfg, opts.priceList)
@@ -157,9 +154,31 @@ class MikroRepository {
                 price = display,
                 currency = chosen?.currency ?: 0,
                 priceDepot = chosen?.depot,
+                tileListPrice = tileListPrice,
             )
         )
     }
+
+    private fun loadPrices(c: Connection, cfg: DbConfig, stockCode: String, listNo: Int): List<PriceRow> =
+        prepare(c, MikroQueries.PRICES_FOR_STOCK, cfg).run {
+            setString(1, stockCode)
+            setInt(2, listNo)
+            executeQuery().use { rs ->
+                buildList {
+                    while (rs.next()) {
+                        add(
+                            PriceRow(
+                                price = rs.getDouble(1),
+                                depot = rs.getInt(2),
+                                unitPointer = rs.getInt(3),
+                                currency = rs.getInt(4),
+                                paymentPlan = rs.getInt(5),
+                            )
+                        )
+                    }
+                }
+            }
+        }
 
     private class ProductRow(
         val stockCode: String,
