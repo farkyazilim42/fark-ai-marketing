@@ -1,0 +1,88 @@
+export type Cari = { kod: string; ad: string };
+
+export type AnaGrup = {
+  kod: string;
+  ad: string;
+  renkSinifi: "yas" | "kuru" | "borek" | "pogaca" | "diger";
+  yaspasta: boolean;
+};
+
+export type Urun = {
+  kod: string;
+  ad: string;
+  grupKod: string;
+  imageKey: string;
+  numaraPasta?: boolean;
+};
+
+export type SiparisSatir = {
+  urunKod: string;
+  boy: string | null;
+  cariKod: string;
+  miktar: number;
+};
+
+export type ReportPayload = {
+  source: "sql" | "mock";
+  banner: string | null;
+  dateLabel: string;
+  shortDate?: string;
+  groups: AnaGrup[];
+  products: Urun[];
+  cariler: Cari[];
+  quantities: SiparisSatir[];
+};
+
+export type PublicSettings = {
+  connection: {
+    host: string;
+    port: number;
+    database: string;
+    user: string;
+    encrypt: boolean;
+    trustServerCertificate: boolean;
+    hasPassword: boolean;
+  };
+  queries: {
+    anaGruplar: string;
+    urunler: string;
+    cariler: string;
+    siparisMiktarlari: string;
+  };
+  selectedCariKodlari: string[];
+  availableCariler: Cari[];
+  configPath?: string;
+};
+
+export type BagciAPI = {
+  getSettings: () => Promise<PublicSettings>;
+  saveSettings: (payload: {
+    connection: {
+      host: string;
+      port: number;
+      database: string;
+      user: string;
+      password?: string;
+      encrypt: boolean;
+      trustServerCertificate: boolean;
+    };
+    queries: PublicSettings["queries"];
+    selectedCariKodlari: string[];
+  }) => Promise<{ ok: boolean; settings: PublicSettings }>;
+  testConnection: (payload: {
+    host: string;
+    port: number;
+    database: string;
+    user: string;
+    password?: string;
+    encrypt: boolean;
+    trustServerCertificate: boolean;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  loadReport: () => Promise<ReportPayload>;
+};
+
+declare global {
+  interface Window {
+    bagciAPI?: BagciAPI;
+  }
+}
