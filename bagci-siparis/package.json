@@ -13,7 +13,8 @@
     "start": "cross-env NODE_ENV=production electron .",
     "dist": "npm run build && electron-builder --win nsis portable",
     "dist:dir": "npm run build && electron-builder --dir",
-    "lint": "oxlint"
+    "lint": "oxlint",
+    "test": "node --test electron/report.test.cjs"
   },
   "dependencies": {
     "mssql": "^12.8.4",

@@ -87,18 +87,6 @@ export function AdminPage({ onBack }: Props) {
     }
   }
 
-  function toggleCari(kod: string) {
-    setSettings((prev) => {
-      const has = prev.selectedCariKodlari.includes(kod);
-      return {
-        ...prev,
-        selectedCariKodlari: has
-          ? prev.selectedCariKodlari.filter((k) => k !== kod)
-          : [...prev.selectedCariKodlari, kod],
-      };
-    });
-  }
-
   return (
     <div className="admin">
       <header className="admin-top">
@@ -246,22 +234,10 @@ export function AdminPage({ onBack }: Props) {
 
       <section className="admin-card">
         <h2>Cari sütunları</h2>
-        <p className="hint">Raporda görünecek şube / cari kolonlarını seçin.</p>
-        <div className="cari-list">
-          {settings.availableCariler.map((c) => (
-            <label key={c.kod} className="check">
-              <input
-                type="checkbox"
-                checked={settings.selectedCariKodlari.includes(c.kod)}
-                onChange={() => toggleCari(c.kod)}
-              />
-              <span>
-                <strong>{c.ad}</strong>
-                <small>{c.kod}</small>
-              </span>
-            </label>
-          ))}
-        </div>
+        <p className="hint">
+          Sütunlar sipariş sorgusunun döndürdüğü cari adlarıdır. Örnek şube
+          etiketleri kullanılmaz.
+        </p>
       </section>
 
       <section className="admin-card">
@@ -289,11 +265,14 @@ export function AdminPage({ onBack }: Props) {
               <code>cariler</code>: <code>kod</code>, <code>ad</code>
             </li>
             <li>
-              <code>siparisMiktarlari</code>: <code>urun_kod</code>,{" "}
-              <code>boy</code> (N0–N3 veya boş), <code>cari_kod</code>,{" "}
-              <code>miktar</code>. <strong>Yalnız açık siparişler</strong>{" "}
-              (kapanmış hariç). Tarih: <code>@baslangic</code>,{" "}
-              <code>@bitis</code> (rapor UI’dan).
+              <code>siparisMiktarlari</code>:{" "}
+              <code>EXEC dbo.sp_SiparisOperasyonlari</code>. Tarih{" "}
+              <code>@baslangic</code>, <code>@bitis</code> yyyymmdd. Açık
+              sipariş bayrakları çağrıdaki gibi kalır. Sonuçtan okunanlar:
+              ürün <code>msg_S_0078</code>/<code>msg_S_0870</code>, ana grup{" "}
+              <code>msg_S_4559</code>, cari <code>msg_S_0200</code>/
+              <code>msg_S_0201</code>, miktar <code>msg_S_0165</code>, JPEG
+              resim (<code>FFD8FFE0</code> veya <code>\I</code>).
             </li>
           </ul>
         </div>

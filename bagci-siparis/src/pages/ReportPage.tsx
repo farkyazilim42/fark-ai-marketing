@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { ReportSheet } from "../components/ReportSheet";
+import { EmptyReportSheet, ReportSheet } from "../components/ReportSheet";
 import { getAPI } from "../lib/api";
 import { todayYmd } from "../lib/dates";
 import { printActiveSheet } from "../lib/print";
+import { emptyReportPayload } from "../lib/report";
 import type { ReportPayload } from "../types";
 
 type Props = {
@@ -30,6 +31,8 @@ export function ReportPage({ onOpenAdmin }: Props) {
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Rapor yüklenemedi.");
+      setData(emptyReportPayload(range, null));
+      setActive("");
     }
   }
 
@@ -38,16 +41,38 @@ export function ReportPage({ onOpenAdmin }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initial load only
   }, []);
 
+  const orderedCodes = useMemo(() => {
+    const set = new Set<string>();
+    for (const row of data?.quantities || []) {
+      if (row.miktar > 0) set.add(row.urunKod);
+    }
+    return set;
+  }, [data]);
+
+  const visibleGroups = useMemo(() => {
+    if (!data) return [];
+    return data.groups.filter((group) =>
+      data.products.some(
+        (product) =>
+          product.grupKod === group.kod && orderedCodes.has(product.kod),
+      ),
+    );
+  }, [data, orderedCodes]);
+
   const groupCounts = useMemo(() => {
     const map = new Map<string, number>();
     if (!data) return map;
-    for (const p of data.products) {
-      map.set(p.grupKod, (map.get(p.grupKod) ?? 0) + 1);
+    for (const product of data.products) {
+      if (!orderedCodes.has(product.kod)) continue;
+      map.set(product.grupKod, (map.get(product.grupKod) ?? 0) + 1);
     }
     return map;
-  }, [data]);
+  }, [data, orderedCodes]);
 
-  const activeGroup = data?.groups.find((g) => g.kod === active) ?? null;
+  const activeGroup =
+    visibleGroups.find((group) => group.kod === active) ??
+    visibleGroups[0] ??
+    null;
 
   return (
     <div className="app">
@@ -59,13 +84,13 @@ export function ReportPage({ onOpenAdmin }: Props) {
         </div>
         <div className="nav-label">ANA GRUPLAR</div>
         <div className="menu" role="tablist" aria-label="Ana gruplar">
-          {(data?.groups || []).map((g) => (
+          {visibleGroups.map((g) => (
             <button
               key={g.kod}
               type="button"
               role="tab"
-              aria-selected={active === g.kod}
-              className={active === g.kod ? "is-active" : undefined}
+              aria-selected={activeGroup?.kod === g.kod}
+              className={activeGroup?.kod === g.kod ? "is-active" : undefined}
               onClick={() => setActive(g.kod)}
             >
               <span className="gname">
@@ -77,8 +102,8 @@ export function ReportPage({ onOpenAdmin }: Props) {
           ))}
         </div>
         <p className="side-note">
-          Ana gruplar, stoklar (görsel) ve sipariş miktarları Mikro SQL’den gelir.
-          Yalnız açık siparişler. Sütunlar ayarlardaki carilerdir.
+          Menüde yalnız bu aralıkta açık siparişi olan ana gruplar vardır.
+          Sütunlar sipariş sorgusundaki cari adlarıdır. Görseller Mikro JPEG.
         </p>
         <div className="side-actions no-print">
           <button
@@ -140,12 +165,21 @@ export function ReportPage({ onOpenAdmin }: Props) {
             Yazdır
           </button>
         </div>
-        {data?.banner ? <div className="banner">{data.banner}</div> : null}
+        {data?.banner ? (
+          <div
+            className={
+              data.bannerLevel === "info" ? "banner" : "banner error"
+            }
+          >
+            {data.banner}
+          </div>
+        ) : null}
         {error ? <div className="banner error">{error}</div> : null}
         {!data ? <p className="loading">Rapor yükleniyor…</p> : null}
         {data && activeGroup ? (
           <ReportSheet group={activeGroup} data={data} />
         ) : null}
+        {data && !activeGroup ? <EmptyReportSheet data={data} /> : null}
       </main>
     </div>
   );

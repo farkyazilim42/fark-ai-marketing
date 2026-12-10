@@ -31,19 +31,24 @@ FROM CARI_HESAPLAR
 WHERE cari_hareket_tipi = 0
 ORDER BY cari_unvan1;`,
 
-  siparisMiktarlari: `-- Sipariş miktarları (beklenen: urun_kod, boy, cari_kod, miktar)
--- YALNIZ AÇIK (OPEN) siparişler — kapanmış / kapalı siparişler HARİÇ.
--- Tarih aralığı parametreleri (uygulama doldurur): @baslangic, @bitis (date)
--- Mikro kapanış kolonunu kendi şemanıza göre düzeltin (örnek: sth_kapat_fl = 0).
-SELECT
-  sth_stok_kod AS urun_kod,
-  NULLIF(LTRIM(RTRIM(sth_boy)), '') AS boy,
-  sth_cari_kodu AS cari_kod,
-  SUM(sth_miktar) AS miktar
-FROM STOK_HAREKETLERI
-WHERE sth_tip = 1 /* sipariş */
-  AND ISNULL(sth_kapat_fl, 0) = 0 /* açık sipariş */
-  AND sth_tarih >= @baslangic
-  AND sth_tarih < DATEADD(day, 1, @bitis)
-GROUP BY sth_stok_kod, sth_boy, sth_cari_kodu;`,
+  siparisMiktarlari: `-- Sipariş operasyonları. @baslangic ve @bitis yyyymmdd (uygulama doldurur).
+-- Bayraklar açık sipariş çağrısıyla aynıdır; şema uydurulmaz.
+-- Sonuç kolonları: msg_S_0078 ürün kodu, msg_S_0870 ürün adı, msg_S_4559 ana grup,
+-- msg_S_0200 cari kodu, msg_S_0201 cari adı, msg_S_0165 miktar, JPEG resim (FFD8FFE0 veya \\I).
+EXEC dbo.sp_SiparisOperasyonlari
+  0,
+  @baslangic,
+  @bitis,
+  0, 0, 1, 0, 0, 1, N'', 1, N'', 0, 1, 0, 1, 0, N'0', 0`,
 };
+
+export function normalizeSiparisQuery(sql: string | undefined): string {
+  const text = String(sql || "");
+  if (/STOK_HAREKETLERI/i.test(text) && /sth_stok_kod|sth_kapat_fl/i.test(text)) {
+    return PLACEHOLDER_QUERIES.siparisMiktarlari;
+  }
+  return text.replace(
+    /(exec\s+dbo\.sp_SiparisOperasyonlari\s+0\s*,\s*)N?'?\d{8}'?(\s*,\s*)N?'?\d{8}'?/i,
+    "$1@baslangic$2@bitis",
+  );
+}

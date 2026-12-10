@@ -30,8 +30,9 @@ export type ReportDateRange = {
 };
 
 export type ReportPayload = {
-  source: "sql" | "mock";
+  source: "sql" | "empty";
   banner: string | null;
+  bannerLevel?: "error" | "info";
   dateLabel: string;
   shortDate?: string;
   baslangic?: string;
@@ -60,6 +61,8 @@ export type PublicSettings = {
   };
   selectedCariKodlari: string[];
   availableCariler: Cari[];
+  /** Cari sorgusu boşsa veya çalışmazsa kısa hata. Liste uydurulmaz. */
+  cariError?: string | null;
   configPath?: string;
   crypto?: {
     mode: "safeStorage" | "local-key" | string;

@@ -1,14 +1,9 @@
-import {
-  MOCK_CARILER,
-  MOCK_GROUPS,
-  MOCK_PRODUCTS,
-  MOCK_QUANTITIES,
-  formatReportDate,
-} from "./mock-data";
-import { PLACEHOLDER_QUERIES } from "./placeholders";
+import { PLACEHOLDER_QUERIES, normalizeSiparisQuery } from "./placeholders";
+import { emptyReportPayload, normalizeCariSelection } from "./report";
 import type { BagciAPI, PublicSettings } from "../types";
 
 const STORAGE_KEY = "bagci-siparis-config-v1";
+const UNCONFIGURED = "SQL bağlantısı yapılandırılmadı.";
 
 function defaultSettings(): PublicSettings {
   return {
@@ -22,8 +17,9 @@ function defaultSettings(): PublicSettings {
       hasPassword: false,
     },
     queries: { ...PLACEHOLDER_QUERIES },
-    selectedCariKodlari: MOCK_CARILER.map((c) => c.kod),
-    availableCariler: MOCK_CARILER,
+    selectedCariKodlari: [],
+    availableCariler: [],
+    cariError: UNCONFIGURED,
     configPath: "localStorage (web önizleme)",
     crypto: { mode: "none-web-preview" },
   };
@@ -41,8 +37,17 @@ function readLocal(): PublicSettings & { password?: string } {
         ...defaultSettings().connection,
         ...parsed.connection,
       },
-      queries: { ...PLACEHOLDER_QUERIES, ...parsed.queries },
-      availableCariler: MOCK_CARILER,
+      queries: {
+        ...PLACEHOLDER_QUERIES,
+        ...parsed.queries,
+        siparisMiktarlari: normalizeSiparisQuery(
+          parsed.queries?.siparisMiktarlari ||
+            PLACEHOLDER_QUERIES.siparisMiktarlari,
+        ),
+      },
+      selectedCariKodlari: normalizeCariSelection(parsed.selectedCariKodlari),
+      availableCariler: [],
+      cariError: UNCONFIGURED,
       password: parsed.password || "",
     };
   } catch {
@@ -51,9 +56,10 @@ function readLocal(): PublicSettings & { password?: string } {
 }
 
 function writeLocal(settings: PublicSettings, password: string) {
+  const { availableCariler: _cariler, cariError: _error, ...stored } = settings;
   localStorage.setItem(
     STORAGE_KEY,
-    JSON.stringify({ ...settings, password }),
+    JSON.stringify({ ...stored, password }),
   );
 }
 
@@ -69,7 +75,8 @@ const browserFallback: BagciAPI = {
         ...rest.connection,
         hasPassword: Boolean(local.password),
       },
-      availableCariler: MOCK_CARILER,
+      availableCariler: [],
+      cariError: UNCONFIGURED,
     };
   },
   async saveSettings(payload) {
@@ -89,8 +96,9 @@ const browserFallback: BagciAPI = {
         hasPassword: Boolean(password),
       },
       queries: payload.queries,
-      selectedCariKodlari: payload.selectedCariKodlari,
-      availableCariler: MOCK_CARILER,
+      selectedCariKodlari: normalizeCariSelection(payload.selectedCariKodlari),
+      availableCariler: [],
+      cariError: UNCONFIGURED,
       configPath: "localStorage (web önizleme)",
       crypto: { mode: "none-web-preview" },
     };
@@ -103,45 +111,11 @@ const browserFallback: BagciAPI = {
     }
     return {
       ok: false,
-      error:
-        "Web önizlemede SQL testi yok. Masaüstü (Electron) uygulamasında LAN üzerinden test edilir.",
+      error: "SQL bağlantısı yapılandırılmadı.",
     };
   },
   async loadReport(range) {
-    const settings = await this.getSettings();
-    let cariler = MOCK_CARILER.filter((c) =>
-      settings.selectedCariKodlari.includes(c.kod),
-    );
-    if (cariler.length === 0) cariler = MOCK_CARILER;
-    const today = new Date();
-    const y = today.getFullYear();
-    const m = String(today.getMonth() + 1).padStart(2, "0");
-    const d = String(today.getDate()).padStart(2, "0");
-    const ymd = `${y}-${m}-${d}`;
-    const baslangic = range?.baslangic || ymd;
-    const bitis = range?.bitis || baslangic;
-    const tr = (s: string) => {
-      const [yy, mm, dd] = s.split("-");
-      return `${dd}.${mm}.${yy}`;
-    };
-    return {
-      source: "mock",
-      banner: settings.connection.host
-        ? "Önizleme modu: örnek veri. Gerçek SQL için Electron masaüstü uygulamasını çalıştırın."
-        : "Mikro SQL bağlantısı henüz yapılandırılmadı. Örnek veri gösteriliyor.",
-      dateLabel:
-        baslangic === bitis
-          ? formatReportDate(new Date(`${baslangic}T12:00:00`))
-          : `${tr(baslangic)} – ${tr(bitis)}`,
-      shortDate:
-        baslangic === bitis ? tr(baslangic) : `${tr(baslangic)} – ${tr(bitis)}`,
-      baslangic,
-      bitis,
-      groups: MOCK_GROUPS,
-      products: MOCK_PRODUCTS,
-      cariler,
-      quantities: MOCK_QUANTITIES,
-    };
+    return emptyReportPayload(range, UNCONFIGURED);
   },
 };
 

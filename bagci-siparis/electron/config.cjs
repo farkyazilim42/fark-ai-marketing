@@ -1,8 +1,11 @@
 const fs = require("fs");
 const path = require("path");
 const { app } = require("electron");
-const { PLACEHOLDER_QUERIES } = require("./placeholders.cjs");
-const { MOCK_CARILER } = require("./mock-data.cjs");
+const {
+  PLACEHOLDER_QUERIES,
+  normalizeSiparisQuery,
+} = require("./placeholders.cjs");
+const { normalizeCariSelection } = require("./report.cjs");
 const {
   encryptSecret,
   decryptSecret,
@@ -21,7 +24,7 @@ function defaultConfig() {
       trustServerCertificate: true,
     },
     queries: { ...PLACEHOLDER_QUERIES },
-    selectedCariKodlari: MOCK_CARILER.map((c) => c.kod),
+    selectedCariKodlari: [],
   };
 }
 
@@ -89,12 +92,15 @@ function deserializeFromDisk(parsed) {
       encrypt: Boolean(raw.encrypt),
       trustServerCertificate: Boolean(raw.trustServerCertificate),
     },
-    queries: { ...base.queries, ...(parsed.queries || {}) },
-    selectedCariKodlari:
-      Array.isArray(parsed.selectedCariKodlari) &&
-      parsed.selectedCariKodlari.length > 0
-        ? parsed.selectedCariKodlari.map(String)
-        : base.selectedCariKodlari,
+    queries: {
+      ...base.queries,
+      ...(parsed.queries || {}),
+      siparisMiktarlari: normalizeSiparisQuery(
+        (parsed.queries && parsed.queries.siparisMiktarlari) ||
+          base.queries.siparisMiktarlari,
+      ),
+    },
+    selectedCariKodlari: normalizeCariSelection(parsed.selectedCariKodlari),
   };
 }
 
@@ -186,9 +192,11 @@ function mergeSave(current, payload) {
           current.queries.siparisMiktarlari,
       ),
     },
-    selectedCariKodlari: Array.isArray(payload.selectedCariKodlari)
-      ? payload.selectedCariKodlari.map(String)
-      : current.selectedCariKodlari,
+    selectedCariKodlari: normalizeCariSelection(
+      Array.isArray(payload.selectedCariKodlari)
+        ? payload.selectedCariKodlari
+        : current.selectedCariKodlari,
+    ),
   };
 }
 
