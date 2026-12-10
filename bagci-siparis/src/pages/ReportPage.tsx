@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ReportSheet } from "../components/ReportSheet";
 import { getAPI } from "../lib/api";
 import { todayYmd } from "../lib/dates";
+import { printActiveSheet } from "../lib/print";
 import type { ReportPayload } from "../types";
 
 type Props = {
@@ -79,13 +80,23 @@ export function ReportPage({ onOpenAdmin }: Props) {
           Ana gruplar, stoklar (görsel) ve sipariş miktarları Mikro SQL’den gelir.
           Yalnız açık siparişler. Sütunlar ayarlardaki carilerdir.
         </p>
-        <div className="side-actions">
+        <div className="side-actions no-print">
           <button
             type="button"
             className="btn side"
             onClick={() => void refresh()}
           >
             Yenile
+          </button>
+          <button
+            type="button"
+            className="btn side"
+            disabled={!activeGroup}
+            onClick={() =>
+              printActiveSheet({ landscape: Boolean(activeGroup?.yaspasta) })
+            }
+          >
+            Yazdır
           </button>
           <button type="button" className="btn side" onClick={onOpenAdmin}>
             Ayarlar
@@ -117,6 +128,16 @@ export function ReportPage({ onOpenAdmin }: Props) {
             onClick={() => void refresh({ baslangic, bitis })}
           >
             Uygula
+          </button>
+          <button
+            type="button"
+            className="btn secondary no-print"
+            disabled={!activeGroup}
+            onClick={() =>
+              printActiveSheet({ landscape: Boolean(activeGroup?.yaspasta) })
+            }
+          >
+            Yazdır
           </button>
         </div>
         {data?.banner ? <div className="banner">{data.banner}</div> : null}

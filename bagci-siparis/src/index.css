@@ -498,12 +498,104 @@ tr.subhead:hover td { background: #efe4d6; }
 }
 
 @media print {
-  .sidebar, .banner, .side-actions, .admin-top .btn { display: none !important; }
-  .app { display: block; min-width: 0; }
-  .main { padding: 0; }
-  .sheet { box-shadow: none; border: none; }
-  thead th { position: static; }
-  @page { size: A4 landscape; margin: 10mm; }
+  html, body, #root {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .no-print,
+  .sidebar,
+  .date-bar,
+  .banner,
+  .side-actions,
+  .side-note,
+  .loading,
+  .admin,
+  .admin-top,
+  .status-bar {
+    display: none !important;
+  }
+
+  .app {
+    display: block !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  .main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-sheet,
+  .sheet {
+    box-shadow: none !important;
+    border: 1px solid #c9b49e !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+    width: 100% !important;
+    max-width: 100% !important;
+    animation: none !important;
+  }
+
+  .sheet-head {
+    padding: 8px 10px !important;
+  }
+
+  .sheet-head h1 {
+    font-size: 18pt !important;
+  }
+
+  .lede {
+    font-size: 9pt !important;
+  }
+
+  .kicker {
+    font-size: 9pt !important;
+  }
+
+  table.grid {
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 9pt !important;
+  }
+
+  thead th {
+    position: static !important;
+    font-size: 8pt !important;
+    padding: 4px 2px !important;
+  }
+
+  td.name {
+    font-size: 9pt !important;
+    white-space: normal !important;
+  }
+
+  td.qty, td.tot, td.boy {
+    font-size: 9pt !important;
+    padding: 2px !important;
+  }
+
+  .thumb, .thumb-photo {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .sheet-foot {
+    font-size: 8pt !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Orientation set dynamically via #bagci-print-page before window.print() */
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
 }
 
 .query-docs {

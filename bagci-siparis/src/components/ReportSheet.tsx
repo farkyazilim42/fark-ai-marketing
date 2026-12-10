@@ -230,7 +230,10 @@ export function ReportSheet({
     : "Her ürün tek satır. N0–N3 boyu yok. Miktar seçilen sipariş carilerine dağıtılır.";
 
   return (
-    <article className="sheet">
+    <article
+      className={`sheet print-sheet ${group.yaspasta ? "sheet-yas" : "sheet-plain"}`}
+      data-print-orient={group.yaspasta ? "landscape" : "portrait"}
+    >
       <header className="sheet-head">
         <div>
           <div className="kicker">{data.dateLabel}</div>
@@ -240,7 +243,7 @@ export function ReportSheet({
           </h1>
           <p className="lede">{lede}</p>
         </div>
-        <span className="badge">
+        <span className="badge no-print">
           <i />
           {data.source === "mock" ? "ÖRNEK VERİ" : "CANLI SQL"}
         </span>
