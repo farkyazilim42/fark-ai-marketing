@@ -145,14 +145,14 @@ button { cursor: pointer; }
 }
 .btn.side {
   width: 100%;
-  border: 1px solid rgba(255,255,255,.18);
-  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(209,124,61,.55);
+  background: rgba(209,124,61,.22);
   color: #fff;
   border-radius: 8px;
   padding: 9px 12px;
   font-weight: 600;
 }
-.btn.side:hover { background: rgba(209,124,61,.35); border-color: var(--orange); }
+.btn.side:hover { background: var(--orange); border-color: var(--orange); }
 
 .main { flex: 1; min-width: 0; padding: 22px 22px 32px; }
 .banner {
