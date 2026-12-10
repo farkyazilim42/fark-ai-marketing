@@ -3,6 +3,11 @@ const path = require("path");
 const { app } = require("electron");
 const { PLACEHOLDER_QUERIES } = require("./placeholders.cjs");
 const { MOCK_CARILER } = require("./mock-data.cjs");
+const {
+  encryptSecret,
+  decryptSecret,
+  describeCrypto,
+} = require("./secrets.cjs");
 
 function defaultConfig() {
   return {
@@ -24,25 +29,96 @@ function configPath() {
   return path.join(app.getPath("userData"), "bagci-siparis-config.json");
 }
 
+/**
+ * Persist to disk: sensitive fields encrypted; no plaintext password/user.
+ */
+function serializeForDisk(cfg) {
+  const userPlain = cfg.connection.user || "";
+  const passPlain = cfg.connection.password || "";
+  const connection = {
+    host: cfg.connection.host,
+    port: cfg.connection.port,
+    database: cfg.connection.database,
+    encrypt: cfg.connection.encrypt,
+    trustServerCertificate: cfg.connection.trustServerCertificate,
+  };
+  if (userPlain) {
+    connection.userEnc = encryptSecret(userPlain);
+  } else {
+    connection.user = "";
+  }
+  if (passPlain) {
+    connection.passwordEnc = encryptSecret(passPlain);
+  }
+  return {
+    connection,
+    queries: cfg.queries,
+    selectedCariKodlari: cfg.selectedCariKodlari,
+    crypto: describeCrypto(),
+  };
+}
+
+/**
+ * Load from disk: decrypt secrets into in-memory plaintext for SQL use only.
+ */
+function deserializeFromDisk(parsed) {
+  const base = defaultConfig();
+  const raw = { ...base.connection, ...(parsed.connection || {}) };
+
+  let user = "";
+  if (raw.userEnc) {
+    user = decryptSecret(raw.userEnc);
+  } else if (typeof raw.user === "string") {
+    user = raw.user;
+  }
+
+  let password = "";
+  if (raw.passwordEnc) {
+    password = decryptSecret(raw.passwordEnc);
+  } else if (typeof raw.password === "string") {
+    password = raw.password;
+  }
+
+  return {
+    connection: {
+      host: String(raw.host || ""),
+      port: Number(raw.port) || 1433,
+      database: String(raw.database || ""),
+      user,
+      password,
+      encrypt: Boolean(raw.encrypt),
+      trustServerCertificate: Boolean(raw.trustServerCertificate),
+    },
+    queries: { ...base.queries, ...(parsed.queries || {}) },
+    selectedCariKodlari:
+      Array.isArray(parsed.selectedCariKodlari) &&
+      parsed.selectedCariKodlari.length > 0
+        ? parsed.selectedCariKodlari.map(String)
+        : base.selectedCariKodlari,
+  };
+}
+
 function readConfig() {
   const file = configPath();
   try {
     if (!fs.existsSync(file)) {
       const cfg = defaultConfig();
-      fs.writeFileSync(file, JSON.stringify(cfg, null, 2), "utf8");
+      writeConfig(cfg);
       return cfg;
     }
     const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
-    const base = defaultConfig();
-    return {
-      connection: { ...base.connection, ...(parsed.connection || {}) },
-      queries: { ...base.queries, ...(parsed.queries || {}) },
-      selectedCariKodlari:
-        Array.isArray(parsed.selectedCariKodlari) &&
-        parsed.selectedCariKodlari.length > 0
-          ? parsed.selectedCariKodlari.map(String)
-          : base.selectedCariKodlari,
-    };
+    const cfg = deserializeFromDisk(parsed);
+    // Migrate legacy plaintext on first successful read
+    const needsMigrate =
+      parsed.connection &&
+      (typeof parsed.connection.password === "string" ||
+        (typeof parsed.connection.user === "string" &&
+          parsed.connection.user.length > 0 &&
+          !parsed.connection.userEnc));
+    if (needsMigrate && (cfg.connection.password || cfg.connection.user)) {
+      writeConfig(cfg);
+    }
+    return cfg;
   } catch {
     return defaultConfig();
   }
@@ -51,7 +127,8 @@ function readConfig() {
 function writeConfig(next) {
   const file = configPath();
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(next, null, 2), "utf8");
+  const disk = serializeForDisk(next);
+  fs.writeFileSync(file, JSON.stringify(disk, null, 2), "utf8");
   return next;
 }
 
@@ -68,6 +145,8 @@ function toPublicConfig(cfg) {
     },
     queries: cfg.queries,
     selectedCariKodlari: cfg.selectedCariKodlari,
+    configPath: configPath(),
+    crypto: describeCrypto(),
   };
 }
 

@@ -155,6 +155,37 @@ button { cursor: pointer; }
 .btn.side:hover { background: var(--orange); border-color: var(--orange); }
 
 .main { flex: 1; min-width: 0; padding: 22px 22px 32px; }
+.date-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 14px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  background: var(--paper);
+  border: 1px solid #ddcfc0;
+  border-radius: 10px;
+}
+.date-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5c4636;
+}
+.date-bar input[type="date"] {
+  border: 1px solid #dccfbf;
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  min-width: 150px;
+}
+.date-bar input[type="date"]:focus {
+  outline: 2px solid rgba(209,124,61,.35);
+  border-color: var(--orange);
+}
 .banner {
   margin-bottom: 14px;
   padding: 10px 14px;
@@ -310,12 +341,36 @@ tr.subhead td {
   text-align: left;
 }
 .thumb { width: 40px; height: 40px; display: block; margin: 0 auto; }
+.thumb-photo {
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f6efe8;
+}
+.sheet-block {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.sheet-block-title {
+  margin: 0;
+  padding: 10px 14px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5c4636;
+  background: #f7f1ea;
+}
 .sheet-foot {
   padding: 8px 14px 10px;
   color: var(--muted);
   font-size: 12px;
   border-top: 1px solid var(--line);
   background: #fffdfb;
+}
+@media print {
+  .sheet-block {
+    break-inside: avoid;
+  }
 }
 tbody tr:hover td { background: #f8f1e6; }
 tbody tr:hover td.tot { background: #f0e4d4; }
@@ -462,10 +517,121 @@ tr.subhead:hover td { background: #efe4d6; }
 }
 
 @media print {
-  .sidebar, .banner, .side-actions, .admin-top .btn { display: none !important; }
-  .app { display: block; min-width: 0; }
-  .main { padding: 0; }
-  .sheet { box-shadow: none; border: none; }
-  thead th { position: static; }
-  @page { size: A4 landscape; margin: 10mm; }
+  html, body, #root {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .no-print,
+  .sidebar,
+  .date-bar,
+  .banner,
+  .side-actions,
+  .side-note,
+  .loading,
+  .admin,
+  .admin-top,
+  .status-bar {
+    display: none !important;
+  }
+
+  .app {
+    display: block !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: #fff !important;
+  }
+
+  .main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-sheet,
+  .sheet {
+    box-shadow: none !important;
+    border: 1px solid #c9b49e !important;
+    border-radius: 0 !important;
+    break-inside: avoid;
+    width: 100% !important;
+    max-width: 100% !important;
+    animation: none !important;
+  }
+
+  .sheet-head {
+    padding: 8px 10px !important;
+  }
+
+  .sheet-head h1 {
+    font-size: 18pt !important;
+  }
+
+  .lede {
+    font-size: 9pt !important;
+  }
+
+  .kicker {
+    font-size: 9pt !important;
+  }
+
+  table.grid {
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 9pt !important;
+  }
+
+  thead th {
+    position: static !important;
+    font-size: 8pt !important;
+    padding: 4px 2px !important;
+  }
+
+  td.name {
+    font-size: 9pt !important;
+    white-space: normal !important;
+  }
+
+  td.qty, td.tot, td.boy {
+    font-size: 9pt !important;
+    padding: 2px !important;
+  }
+
+  .thumb, .thumb-photo {
+    width: 28px !important;
+    height: 28px !important;
+  }
+
+  .sheet-foot {
+    font-size: 8pt !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Orientation set dynamically via #bagci-print-page before window.print() */
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+}
+
+.query-docs {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f7f1ea;
+  border: 1px solid #e4d6c8;
+  color: #4a3428;
+  font-size: 13px;
+}
+.query-docs ul { margin: 8px 0 0; padding-left: 18px; }
+.query-docs li { margin: 4px 0; }
+.query-docs code {
+  font-size: 12px;
+  background: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #e4d6c8;
 }

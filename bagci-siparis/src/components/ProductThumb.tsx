@@ -29,11 +29,25 @@ const COLORS: Record<string, string> = {
 
 export function ProductThumb({
   imageKey,
+  imageSrc,
   name,
 }: {
   imageKey: string;
+  imageSrc?: string | null;
   name: string;
 }) {
+  if (imageSrc) {
+    return (
+      <img
+        className="thumb thumb-photo"
+        src={imageSrc}
+        alt=""
+        loading="lazy"
+        referrerPolicy="no-referrer"
+      />
+    );
+  }
+
   const fill = COLORS[imageKey] ?? "#d17c3d";
   const letter = name.trim().charAt(0).toLocaleUpperCase("tr") || "?";
   return (

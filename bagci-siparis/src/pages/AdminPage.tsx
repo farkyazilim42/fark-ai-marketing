@@ -231,6 +231,17 @@ export function AdminPage({ onBack }: Props) {
         {settings.configPath ? (
           <p className="hint">Yerel config: {settings.configPath}</p>
         ) : null}
+        {settings.crypto ? (
+          <p className="hint">
+            Şifre / kullanıcı kaydı:{" "}
+            {settings.crypto.mode === "safeStorage"
+              ? "OS korumalı (Windows DPAPI / Keychain)"
+              : "yerel AES anahtarı"}
+            {settings.crypto.keyFile
+              ? ` — anahtar: ${settings.crypto.keyFile}`
+              : ""}
+          </p>
+        ) : null}
       </section>
 
       <section className="admin-card">
@@ -258,6 +269,34 @@ export function AdminPage({ onBack }: Props) {
         <p className="hint">
           Mikro şeması netleşince bu metinleri güncelleyin; yeniden dağıtım gerekmez.
         </p>
+        <div className="query-docs">
+          <strong>Beklenen kolonlar (hepsi Mikro SQL)</strong>
+          <ul>
+            <li>
+              <code>anaGruplar</code>: <code>kod</code>, <code>ad</code>,{" "}
+              <code>yaspasta</code> (0/1)
+            </li>
+            <li>
+              <code>urunler</code> (stoklar + görsel): <code>kod</code>,{" "}
+              <code>ad</code>, <code>grup_kod</code>, <code>numara_pasta</code>{" "}
+              (0/1), görsel: <code>image</code> / <code>image_src</code> /{" "}
+              <code>image_url</code> / <code>image_path</code> / <code>resim</code>{" "}
+              / <code>sto_resim</code> (binary/base64 <em>veya</em> URL/yol). Aynı
+              ad sonunda N0–N3 → boy satırlı tablo; tek ad (numara değil) →
+              aynı Yaşpasta formunda ayrı tablo.
+            </li>
+            <li>
+              <code>cariler</code>: <code>kod</code>, <code>ad</code>
+            </li>
+            <li>
+              <code>siparisMiktarlari</code>: <code>urun_kod</code>,{" "}
+              <code>boy</code> (N0–N3 veya boş), <code>cari_kod</code>,{" "}
+              <code>miktar</code>. <strong>Yalnız açık siparişler</strong>{" "}
+              (kapanmış hariç). Tarih: <code>@baslangic</code>,{" "}
+              <code>@bitis</code> (rapor UI’dan).
+            </li>
+          </ul>
+        </div>
         {(
           [
             ["anaGruplar", "Ana gruplar"],

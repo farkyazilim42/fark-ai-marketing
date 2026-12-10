@@ -12,6 +12,8 @@ export type Urun = {
   ad: string;
   grupKod: string;
   imageKey: string;
+  /** Mikro görseli: data URL, http(s) URL veya yerel dosya yolu (file://) */
+  imageSrc?: string | null;
   numaraPasta?: boolean;
 };
 
@@ -22,11 +24,18 @@ export type SiparisSatir = {
   miktar: number;
 };
 
+export type ReportDateRange = {
+  baslangic: string; // YYYY-MM-DD
+  bitis: string;
+};
+
 export type ReportPayload = {
   source: "sql" | "mock";
   banner: string | null;
   dateLabel: string;
   shortDate?: string;
+  baslangic?: string;
+  bitis?: string;
   groups: AnaGrup[];
   products: Urun[];
   cariler: Cari[];
@@ -52,6 +61,12 @@ export type PublicSettings = {
   selectedCariKodlari: string[];
   availableCariler: Cari[];
   configPath?: string;
+  crypto?: {
+    mode: "safeStorage" | "local-key" | string;
+    platform?: string;
+    hostname?: string;
+    keyFile?: string | null;
+  };
 };
 
 export type BagciAPI = {
@@ -78,7 +93,7 @@ export type BagciAPI = {
     encrypt: boolean;
     trustServerCertificate: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
-  loadReport: () => Promise<ReportPayload>;
+  loadReport: (range?: ReportDateRange) => Promise<ReportPayload>;
 };
 
 declare global {

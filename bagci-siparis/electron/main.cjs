@@ -67,7 +67,33 @@ async function loadAvailableCariler(cfg) {
   }
 }
 
-async function buildReport(cfg) {
+function normalizeDateInput(value, fallback) {
+  const s = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  return fallback;
+}
+
+function todayYmdSafe() {
+  const n = new Date();
+  const y = n.getFullYear();
+  const m = String(n.getMonth() + 1).padStart(2, "0");
+  const d = String(n.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function rangeLabel(baslangic, bitis) {
+  const fmt = (ymd) => {
+    const [y, m, d] = ymd.split("-");
+    return `${d}.${m}.${y}`;
+  };
+  if (baslangic === bitis) return formatReportDate(new Date(`${baslangic}T12:00:00`));
+  return `${fmt(baslangic)} – ${fmt(bitis)}`;
+}
+
+async function buildReport(cfg, range = {}) {
+  const baslangic = normalizeDateInput(range.baslangic, todayYmdSafe());
+  const bitis = normalizeDateInput(range.bitis, baslangic);
+
   let cariler = MOCK_CARILER.filter((c) =>
     cfg.selectedCariKodlari.includes(c.kod),
   );
@@ -76,8 +102,12 @@ async function buildReport(cfg) {
   const mock = {
     source: "mock",
     banner: null,
-    dateLabel: formatReportDate(),
-    shortDate: shortDateLabel(),
+    dateLabel: rangeLabel(baslangic, bitis),
+    shortDate: baslangic === bitis
+      ? baslangic.split("-").reverse().join(".")
+      : `${baslangic.split("-").reverse().join(".")} – ${bitis.split("-").reverse().join(".")}`,
+    baslangic,
+    bitis,
     groups: MOCK_GROUPS,
     products: MOCK_PRODUCTS,
     cariler,
@@ -92,12 +122,17 @@ async function buildReport(cfg) {
     };
   }
 
+  const dateParams = {
+    baslangic: new Date(`${baslangic}T00:00:00`),
+    bitis: new Date(`${bitis}T00:00:00`),
+  };
+
   try {
     const [grupRows, urunRows, cariRows, miktarRows] = await Promise.all([
       runQuery(cfg.connection, cfg.queries.anaGruplar),
       runQuery(cfg.connection, cfg.queries.urunler),
       runQuery(cfg.connection, cfg.queries.cariler),
-      runQuery(cfg.connection, cfg.queries.siparisMiktarlari),
+      runQuery(cfg.connection, cfg.queries.siparisMiktarlari, dateParams),
     ]);
 
     const groups = mapAnaGruplar(grupRows);
@@ -119,8 +154,10 @@ async function buildReport(cfg) {
     return {
       source: "sql",
       banner: null,
-      dateLabel: formatReportDate(),
-      shortDate: shortDateLabel(),
+      dateLabel: rangeLabel(baslangic, bitis),
+      shortDate: mock.shortDate,
+      baslangic,
+      bitis,
       groups,
       products,
       cariler: selected,
@@ -180,9 +217,9 @@ ipcMain.handle("sql:test", async (_event, payload) => {
   });
 });
 
-ipcMain.handle("report:load", async () => {
+ipcMain.handle("report:load", async (_event, range) => {
   const cfg = readConfig();
-  return buildReport(cfg);
+  return buildReport(cfg, range || {});
 });
 
 app.whenReady().then(() => {

@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const sql = require("mssql");
 
 function hasUsableConnection(conn) {
@@ -45,7 +47,7 @@ async function testSqlConnection(conn) {
   }
 }
 
-async function runQuery(conn, queryText) {
+async function runQuery(conn, queryText, params = {}) {
   const cleaned = String(queryText || "")
     .split("\n")
     .filter((line) => !line.trim().startsWith("--"))
@@ -53,7 +55,11 @@ async function runQuery(conn, queryText) {
     .trim();
   if (!cleaned) return [];
   return withMssql(conn, async (pool) => {
-    const result = await pool.request().query(cleaned);
+    const request = pool.request();
+    for (const [key, value] of Object.entries(params || {})) {
+      request.input(key, value);
+    }
+    const result = await request.query(cleaned);
     return result.recordset || [];
   });
 }
@@ -85,6 +91,95 @@ function asBool(value) {
   return s === "1" || s === "true" || s === "yes";
 }
 
+function sniffMime(buf) {
+  if (!buf || buf.length < 4) return "image/jpeg";
+  if (buf[0] === 0x89 && buf[1] === 0x50) return "image/png";
+  if (buf[0] === 0xff && buf[1] === 0xd8) return "image/jpeg";
+  if (buf[0] === 0x47 && buf[1] === 0x49) return "image/gif";
+  if (buf[0] === 0x52 && buf[1] === 0x49) return "image/webp";
+  return "image/jpeg";
+}
+
+function bufferToDataUrl(value) {
+  let buf = null;
+  if (Buffer.isBuffer(value)) buf = value;
+  else if (value instanceof Uint8Array) buf = Buffer.from(value);
+  else if (Array.isArray(value)) buf = Buffer.from(value);
+  else if (value && typeof value === "object" && value.type === "Buffer" && Array.isArray(value.data)) {
+    buf = Buffer.from(value.data);
+  }
+  if (!buf || buf.length === 0) return null;
+  const mime = sniffMime(buf);
+  return `data:${mime};base64,${buf.toString("base64")}`;
+}
+
+function localPathToSrc(filePath) {
+  try {
+    const resolved = path.resolve(filePath);
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) return null;
+    const buf = fs.readFileSync(resolved);
+    return bufferToDataUrl(buf);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mikro ürün görseli: binary/base64, http(s)/data URL veya LAN dosya yolu.
+ * Beklenen kolon adları (herhangi biri): image, image_src, image_url, image_path,
+ * resim, resim_url, sto_resim, sto_resim_url, GuidResim, binary blob.
+ */
+function resolveImageSrc(row) {
+  const raw = pick(row, [
+    "image",
+    "image_src",
+    "imagesrc",
+    "image_url",
+    "imageurl",
+    "image_path",
+    "imagepath",
+    "resim",
+    "resim_url",
+    "resimurl",
+    "sto_resim",
+    "sto_resim_url",
+    "guidresim",
+    "foto",
+    "photo",
+  ]);
+  if (raw == null || raw === "") return null;
+
+  const fromBuf = bufferToDataUrl(raw);
+  if (fromBuf) return fromBuf;
+
+  const text = String(raw).trim();
+  if (!text) return null;
+  if (/^data:image\//i.test(text)) return text;
+  if (/^https?:\/\//i.test(text)) return text;
+  if (/^file:\/\//i.test(text)) {
+    try {
+      const p = decodeURIComponent(text.replace(/^file:\/\//i, ""));
+      return localPathToSrc(p) || text;
+    } catch {
+      return text;
+    }
+  }
+  // base64 without data: prefix
+  if (/^[A-Za-z0-9+/=\r\n]+$/.test(text) && text.replace(/\s+/g, "").length > 64) {
+    try {
+      const buf = Buffer.from(text.replace(/\s+/g, ""), "base64");
+      if (buf.length > 32) return bufferToDataUrl(buf);
+    } catch {
+      /* fall through */
+    }
+  }
+  // Windows / UNC / local path
+  if (/^[a-zA-Z]:[\\/]/.test(text) || text.startsWith("\\\\") || text.startsWith("/")) {
+    return localPathToSrc(text) || null;
+  }
+  return null;
+}
+
 function mapAnaGruplar(rows) {
   return rows.map((row, index) => {
     const ad = asString(pick(row, ["ad", "agradi", "name"]), `Grup ${index + 1}`);
@@ -108,11 +203,16 @@ function mapUrunler(rows) {
   return rows.map((row, index) => {
     const ad = asString(pick(row, ["ad", "sto_isim", "name"]), `Ürün ${index + 1}`);
     const kod = asString(pick(row, ["kod", "sto_kod", "id"]), ad);
+    const imageKey = asString(
+      pick(row, ["image_key", "imagekey", "sto_resim_url", "image_url"]),
+      kod,
+    );
     return {
       kod,
       ad,
       grupKod: asString(pick(row, ["grup_kod", "grupkod", "sto_anagrup_kod"])),
-      imageKey: asString(pick(row, ["image_key", "imagekey", "sto_resim_url"]), kod),
+      imageKey,
+      imageSrc: resolveImageSrc(row),
       numaraPasta: asBool(pick(row, ["numara_pasta", "numarapasta"])),
     };
   });

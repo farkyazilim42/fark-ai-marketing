@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ProductThumb } from "./ProductThumb";
 import type { AnaGrup, Cari, ReportPayload, Urun } from "../types";
+import { groupYasPastaProducts, qtyForCodes } from "../lib/pasta-group";
 
 function qtyMap(
   quantities: ReportPayload["quantities"],
@@ -65,44 +66,56 @@ function CariHeaders({ cariler }: { cariler: Cari[] }) {
   );
 }
 
-function YasPastaTable({
-  products,
+function YasPastaSizeTable({
+  sizeGroups,
+  numara,
   cariler,
   quantities,
 }: {
-  products: Urun[];
+  sizeGroups: ReturnType<typeof groupYasPastaProducts>["sizeGroups"];
+  numara: Urun[];
   cariler: Cari[];
   quantities: ReportPayload["quantities"];
 }) {
-  const normal = products.filter((p) => !p.numaraPasta);
-  const numara = products.filter((p) => p.numaraPasta);
   const colSpan = 3 + cariler.length + 1;
-
   let band = false;
   const rows: ReactNode[] = [];
 
-  for (const product of normal) {
-    const sizes = ["N0", "N1", "N2", "N3"].filter((boy) => {
-      const m = qtyMap(quantities, product.kod, boy);
-      return [...m.values()].some((v) => v > 0);
-    });
-    const useSizes = sizes.length > 0 ? sizes : ["N2"];
+  for (const product of sizeGroups) {
+    const sizeOrder = ["N0", "N1", "N2", "N3"].filter((boy) =>
+      product.boyKodlari.has(boy),
+    );
+    const allCodes = [...product.boyKodlari.values()].flat();
+    for (const boy of ["N0", "N1", "N2", "N3"]) {
+      if (sizeOrder.includes(boy)) continue;
+      const m = qtyForCodes(quantities, allCodes, boy);
+      if ([...m.values()].some((v) => v > 0)) sizeOrder.push(boy);
+    }
+    const useSizes =
+      sizeOrder.length > 0
+        ? ["N0", "N1", "N2", "N3"].filter((b) => sizeOrder.includes(b))
+        : ["N2"];
     const isBand = band;
     band = !band;
     useSizes.forEach((boy, idx) => {
-      const map = qtyMap(quantities, product.kod, boy);
+      const codes = product.boyKodlari.get(boy) ?? allCodes;
+      const map = qtyForCodes(quantities, codes, boy);
       rows.push(
         <tr
-          key={`${product.kod}-${boy}`}
+          key={`${product.key}-${boy}`}
           className={`${idx === 0 ? "prod-start" : ""} ${isBand ? "band" : ""}`.trim()}
         >
           {idx === 0 ? (
             <>
               <td className="img" rowSpan={useSizes.length}>
-                <ProductThumb imageKey={product.imageKey} name={product.ad} />
+                <ProductThumb
+                  imageKey={product.imageKey}
+                  imageSrc={product.imageSrc}
+                  name={product.name}
+                />
               </td>
               <td className="name" rowSpan={useSizes.length}>
-                {product.ad}
+                {product.name}
               </td>
             </>
           ) : null}
@@ -124,7 +137,11 @@ function YasPastaTable({
       rows.push(
         <tr key={product.kod} className={i % 2 ? "band" : undefined}>
           <td className="img">
-            <ProductThumb imageKey={product.imageKey} name={product.ad} />
+            <ProductThumb
+              imageKey={product.imageKey}
+              imageSrc={product.imageSrc}
+              name={product.ad}
+            />
           </td>
           <td className="name" colSpan={2}>
             {product.ad}
@@ -134,6 +151,8 @@ function YasPastaTable({
       );
     });
   }
+
+  if (rows.length === 0) return null;
 
   return (
     <table className="grid yas">
@@ -158,48 +177,88 @@ function PlainTable({
   products,
   cariler,
   quantities,
+  caption,
+}: {
+  products: Urun[];
+  cariler: Cari[];
+  quantities: ReportPayload["quantities"];
+  caption?: string;
+}) {
+  if (products.length === 0) return null;
+  return (
+    <div className="sheet-block">
+      {caption ? <h2 className="sheet-block-title">{caption}</h2> : null}
+      <table className="grid plain">
+        <thead>
+          <tr>
+            <th className="hi" scope="col">
+              Resim
+            </th>
+            <th className="hn" scope="col">
+              Ürün adı
+            </th>
+            <CariHeaders cariler={cariler} />
+          </tr>
+        </thead>
+        <tbody>
+          {products.map((product, i) => {
+            const map = qtyMap(quantities, product.kod, null);
+            for (const row of quantities) {
+              if (row.urunKod === product.kod && row.boy) {
+                map.set(
+                  row.cariKod,
+                  (map.get(row.cariKod) ?? 0) + row.miktar,
+                );
+              }
+            }
+            return (
+              <tr
+                key={product.kod}
+                className={`prod-start ${i % 2 ? "band" : ""}`.trim()}
+              >
+                <td className="img">
+                  <ProductThumb
+                    imageKey={product.imageKey}
+                    imageSrc={product.imageSrc}
+                    name={product.ad}
+                  />
+                </td>
+                <td className="name">{product.ad}</td>
+                <QtyCells cariler={cariler} map={map} />
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function YasPastaForm({
+  products,
+  cariler,
+  quantities,
 }: {
   products: Urun[];
   cariler: Cari[];
   quantities: ReportPayload["quantities"];
 }) {
+  const { sizeGroups, plain, numara } = groupYasPastaProducts(products);
   return (
-    <table className="grid plain">
-      <thead>
-        <tr>
-          <th className="hi" scope="col">
-            Resim
-          </th>
-          <th className="hn" scope="col">
-            Ürün adı
-          </th>
-          <CariHeaders cariler={cariler} />
-        </tr>
-      </thead>
-      <tbody>
-        {products.map((product, i) => {
-          const map = qtyMap(quantities, product.kod, null);
-          // also sum any boy rows if present
-          for (const row of quantities) {
-            if (row.urunKod === product.kod && row.boy) {
-              map.set(row.cariKod, (map.get(row.cariKod) ?? 0) + row.miktar);
-            }
-          }
-          return (
-            <tr
-              key={product.kod}
-              className={`prod-start ${i % 2 ? "band" : ""}`.trim()}
-            >
-              <td className="img">
-                <ProductThumb imageKey={product.imageKey} name={product.ad} />
-              </td>
-              <td className="name">{product.ad}</td>
-              <QtyCells cariler={cariler} map={map} />
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <>
+      <YasPastaSizeTable
+        sizeGroups={sizeGroups}
+        numara={numara}
+        cariler={cariler}
+        quantities={quantities}
+      />
+      <PlainTable
+        products={plain}
+        cariler={cariler}
+        quantities={quantities}
+        caption="Tek ad (boy / numara yok)"
+      />
+    </>
   );
 }
 
@@ -212,11 +271,14 @@ export function ReportSheet({
 }) {
   const products = data.products.filter((p) => p.grupKod === group.kod);
   const lede = group.yaspasta
-    ? "Turta ve pastalar boy satırlı. Numara pastalar aynı şube sütunlarında, ayrı boy satırı olmadan."
+    ? "N0–N3’lü ürünler boy satırlı tabloda. Tek adlı ürünler (numara değil) aynı formda ayrı tabloda; her biri bir satır."
     : "Her ürün tek satır. N0–N3 boyu yok. Miktar seçilen sipariş carilerine dağıtılır.";
 
   return (
-    <article className="sheet">
+    <article
+      className={`sheet print-sheet ${group.yaspasta ? "sheet-yas" : "sheet-plain"}`}
+      data-print-orient={group.yaspasta ? "landscape" : "portrait"}
+    >
       <header className="sheet-head">
         <div>
           <div className="kicker">{data.dateLabel}</div>
@@ -226,13 +288,13 @@ export function ReportSheet({
           </h1>
           <p className="lede">{lede}</p>
         </div>
-        <span className="badge">
+        <span className="badge no-print">
           <i />
           {data.source === "mock" ? "ÖRNEK VERİ" : "CANLI SQL"}
         </span>
       </header>
       {group.yaspasta ? (
-        <YasPastaTable
+        <YasPastaForm
           products={products}
           cariler={data.cariler}
           quantities={data.quantities}
