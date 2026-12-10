@@ -11,7 +11,8 @@
 - Ayarlar: SQL host/port/db/user/password, encrypt/trust, düzenlenebilir sorgular, cari seçimi
 - **Yazdır**: aktif grup formu A4 (`window.print` + print CSS; Yaşpasta yatay)
 - Config yerel dosyada; SQL şifresi / kullanıcı **diskte şifreli**
-- SQL yok/hata → örnek veri + soft-fail banner
+- Sipariş verisi `dbo.sp_SiparisOperasyonlari`; tarihler `yyyymmdd` (`@baslangic`, `@bitis`). Açık siparişi olmayan grup listelenmez
+- SQL yok veya sorgu hatası → boş form ve kısa hata. Örnek satır ve harf görseli yok
 
 ## Çalıştırma (geliştirme)
 
@@ -21,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Sadece UI önizleme (Electron olmadan, mock + localStorage — şifreleme yok):
+Sadece UI önizleme (Electron olmadan SQL çalışmaz; form boş kalır, localStorage — şifreleme yok):
 
 ```bash
 npm run dev:web

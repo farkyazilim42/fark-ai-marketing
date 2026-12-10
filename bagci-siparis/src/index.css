@@ -346,6 +346,18 @@ tr.subhead td {
   border-radius: 8px;
   background: #f6efe8;
 }
+.thumb-empty {
+  border-radius: 8px;
+  background: #f6efe8;
+  border: 1px dashed #e0d0c2;
+}
+td.empty-cell {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+  background: #fffdfb;
+}
 .sheet-block {
   margin-top: 18px;
   border-top: 1px solid var(--line);
@@ -600,7 +612,7 @@ tr.subhead:hover td { background: #efe4d6; }
     padding: 2px !important;
   }
 
-  .thumb, .thumb-photo {
+  .thumb, .thumb-photo, .thumb-empty {
     width: 28px !important;
     height: 28px !important;
   }

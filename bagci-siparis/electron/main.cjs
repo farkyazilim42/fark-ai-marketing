@@ -7,22 +7,18 @@ const {
   mergeSave,
 } = require("./config.cjs");
 const {
-  MOCK_CARILER,
-  MOCK_GROUPS,
-  MOCK_PRODUCTS,
-  MOCK_QUANTITIES,
-  formatReportDate,
-  shortDateLabel,
-} = require("./mock-data.cjs");
-const {
   hasUsableConnection,
   testSqlConnection,
   runQuery,
-  mapAnaGruplar,
-  mapUrunler,
   mapCariler,
-  mapMiktarlar,
 } = require("./sql.cjs");
+const {
+  assembleReport,
+  emptyReport,
+  resolveRange,
+  shortSqlError,
+  toProcDate,
+} = require("./report.cjs");
 
 /** @type {BrowserWindow | null} */
 let mainWindow = null;
@@ -57,127 +53,69 @@ function createWindow() {
 }
 
 async function loadAvailableCariler(cfg) {
-  if (!hasUsableConnection(cfg.connection)) return MOCK_CARILER;
+  if (!hasUsableConnection(cfg.connection)) {
+    return { cariler: [], error: "SQL bağlantısı yapılandırılmadı." };
+  }
   try {
     const rows = await runQuery(cfg.connection, cfg.queries.cariler);
-    const mapped = mapCariler(rows);
-    return mapped.length > 0 ? mapped : MOCK_CARILER;
-  } catch {
-    return MOCK_CARILER;
+    const cariler = mapCariler(rows);
+    return {
+      cariler,
+      error: cariler.length === 0 ? "Cari sorgusu sütun döndürmedi." : null,
+    };
+  } catch (error) {
+    return { cariler: [], error: `Cari sorgusu çalışmadı. ${shortSqlError(error)}` };
   }
-}
-
-function normalizeDateInput(value, fallback) {
-  const s = String(value || "").trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-  return fallback;
-}
-
-function todayYmdSafe() {
-  const n = new Date();
-  const y = n.getFullYear();
-  const m = String(n.getMonth() + 1).padStart(2, "0");
-  const d = String(n.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function rangeLabel(baslangic, bitis) {
-  const fmt = (ymd) => {
-    const [y, m, d] = ymd.split("-");
-    return `${d}.${m}.${y}`;
-  };
-  if (baslangic === bitis) return formatReportDate(new Date(`${baslangic}T12:00:00`));
-  return `${fmt(baslangic)} – ${fmt(bitis)}`;
 }
 
 async function buildReport(cfg, range = {}) {
-  const baslangic = normalizeDateInput(range.baslangic, todayYmdSafe());
-  const bitis = normalizeDateInput(range.bitis, baslangic);
-
-  let cariler = MOCK_CARILER.filter((c) =>
-    cfg.selectedCariKodlari.includes(c.kod),
-  );
-  if (cariler.length === 0) cariler = MOCK_CARILER;
-
-  const mock = {
-    source: "mock",
-    banner: null,
-    dateLabel: rangeLabel(baslangic, bitis),
-    shortDate: baslangic === bitis
-      ? baslangic.split("-").reverse().join(".")
-      : `${baslangic.split("-").reverse().join(".")} – ${bitis.split("-").reverse().join(".")}`,
-    baslangic,
-    bitis,
-    groups: MOCK_GROUPS,
-    products: MOCK_PRODUCTS,
-    cariler,
-    quantities: MOCK_QUANTITIES,
-  };
-
+  const { baslangic, bitis } = resolveRange(range);
   if (!hasUsableConnection(cfg.connection)) {
-    return {
-      ...mock,
-      banner:
-        "Mikro SQL bağlantısı henüz yapılandırılmadı. Örnek veri gösteriliyor.",
-    };
+    return emptyReport(baslangic, bitis, "SQL bağlantısı yapılandırılmadı.");
   }
 
   const dateParams = {
-    baslangic: new Date(`${baslangic}T00:00:00`),
-    bitis: new Date(`${bitis}T00:00:00`),
+    baslangic: toProcDate(baslangic),
+    bitis: toProcDate(bitis),
   };
 
+  let orderRows;
   try {
-    const [grupRows, urunRows, cariRows, miktarRows] = await Promise.all([
-      runQuery(cfg.connection, cfg.queries.anaGruplar),
-      runQuery(cfg.connection, cfg.queries.urunler),
-      runQuery(cfg.connection, cfg.queries.cariler),
-      runQuery(cfg.connection, cfg.queries.siparisMiktarlari, dateParams),
-    ]);
-
-    const groups = mapAnaGruplar(grupRows);
-    const products = mapUrunler(urunRows);
-    const allCariler = mapCariler(cariRows);
-    const selected =
-      cfg.selectedCariKodlari.length > 0
-        ? allCariler.filter((c) => cfg.selectedCariKodlari.includes(c.kod))
-        : allCariler;
-
-    if (groups.length === 0 || products.length === 0 || selected.length === 0) {
-      return {
-        ...mock,
-        banner:
-          "SQL sorguları sonuç döndürmedi. Örnek veriye düşüldü. Ayarlardan sorguları kontrol edin.",
-      };
-    }
-
-    return {
-      source: "sql",
-      banner: null,
-      dateLabel: rangeLabel(baslangic, bitis),
-      shortDate: mock.shortDate,
+    orderRows = await runQuery(
+      cfg.connection,
+      cfg.queries.siparisMiktarlari,
+      dateParams,
+    );
+  } catch (error) {
+    return emptyReport(
       baslangic,
       bitis,
-      groups,
-      products,
-      cariler: selected,
-      quantities: mapMiktarlar(miktarRows),
-    };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "SQL hatası";
-    return {
-      ...mock,
-      banner: `SQL bağlantısı/sorgusu başarısız (${message}). Örnek veri gösteriliyor.`,
-    };
+      `Sorgu çalışmadı. ${shortSqlError(error)}`,
+    );
   }
+
+  const [grupRows, urunRows, cariRows] = await Promise.all([
+    runQuery(cfg.connection, cfg.queries.anaGruplar).catch(() => []),
+    runQuery(cfg.connection, cfg.queries.urunler).catch(() => []),
+    runQuery(cfg.connection, cfg.queries.cariler).catch(() => []),
+  ]);
+  return assembleReport({
+    orderRows,
+    grupRows,
+    urunRows,
+    cariRows,
+    baslangic,
+    bitis,
+  });
 }
 
 ipcMain.handle("settings:get", async () => {
   const cfg = readConfig();
-  const availableCariler = await loadAvailableCariler(cfg);
+  const loaded = await loadAvailableCariler(cfg);
   return {
     ...toPublicConfig(cfg),
-    availableCariler,
+    availableCariler: loaded.cariler,
+    cariError: loaded.error,
     configPath: require("./config.cjs").configPath(),
   };
 });
@@ -186,12 +124,13 @@ ipcMain.handle("settings:save", async (_event, payload) => {
   const current = readConfig();
   const next = mergeSave(current, payload || {});
   writeConfig(next);
-  const availableCariler = await loadAvailableCariler(next);
+  const loaded = await loadAvailableCariler(next);
   return {
     ok: true,
     settings: {
       ...toPublicConfig(next),
-      availableCariler,
+      availableCariler: loaded.cariler,
+      cariError: loaded.error,
       configPath: require("./config.cjs").configPath(),
     },
   };

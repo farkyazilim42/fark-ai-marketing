@@ -91,10 +91,10 @@ function YasPastaSizeTable({
       const m = qtyForCodes(quantities, allCodes, boy);
       if ([...m.values()].some((v) => v > 0)) sizeOrder.push(boy);
     }
-    const useSizes =
-      sizeOrder.length > 0
-        ? ["N0", "N1", "N2", "N3"].filter((b) => sizeOrder.includes(b))
-        : ["N2"];
+    if (sizeOrder.length === 0) continue;
+    const useSizes = ["N0", "N1", "N2", "N3"].filter((b) =>
+      sizeOrder.includes(b),
+    );
     const isBand = band;
     band = !band;
     useSizes.forEach((boy, idx) => {
@@ -108,11 +108,7 @@ function YasPastaSizeTable({
           {idx === 0 ? (
             <>
               <td className="img" rowSpan={useSizes.length}>
-                <ProductThumb
-                  imageKey={product.imageKey}
-                  imageSrc={product.imageSrc}
-                  name={product.name}
-                />
+                <ProductThumb imageSrc={product.imageSrc} />
               </td>
               <td className="name" rowSpan={useSizes.length}>
                 {product.name}
@@ -137,11 +133,7 @@ function YasPastaSizeTable({
       rows.push(
         <tr key={product.kod} className={i % 2 ? "band" : undefined}>
           <td className="img">
-            <ProductThumb
-              imageKey={product.imageKey}
-              imageSrc={product.imageSrc}
-              name={product.ad}
-            />
+            <ProductThumb imageSrc={product.imageSrc} />
           </td>
           <td className="name" colSpan={2}>
             {product.ad}
@@ -173,6 +165,32 @@ function YasPastaSizeTable({
   );
 }
 
+function EmptyProductTable({ cariler }: { cariler: Cari[] }) {
+  const colSpan = 2 + cariler.length + 1;
+  return (
+    <table className="grid plain">
+      <thead>
+        <tr>
+          <th className="hi" scope="col">
+            Resim
+          </th>
+          <th className="hn" scope="col">
+            Ürün adı
+          </th>
+          <CariHeaders cariler={cariler} />
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td className="empty-cell" colSpan={colSpan}>
+            Gösterilecek satır yok.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
 function PlainTable({
   products,
   cariler,
@@ -184,7 +202,9 @@ function PlainTable({
   quantities: ReportPayload["quantities"];
   caption?: string;
 }) {
-  if (products.length === 0) return null;
+  if (products.length === 0) {
+    return caption ? null : <EmptyProductTable cariler={cariler} />;
+  }
   return (
     <div className="sheet-block">
       {caption ? <h2 className="sheet-block-title">{caption}</h2> : null}
@@ -217,11 +237,7 @@ function PlainTable({
                 className={`prod-start ${i % 2 ? "band" : ""}`.trim()}
               >
                 <td className="img">
-                  <ProductThumb
-                    imageKey={product.imageKey}
-                    imageSrc={product.imageSrc}
-                    name={product.ad}
-                  />
+                  <ProductThumb imageSrc={product.imageSrc} />
                 </td>
                 <td className="name">{product.ad}</td>
                 <QtyCells cariler={cariler} map={map} />
@@ -244,21 +260,53 @@ function YasPastaForm({
   quantities: ReportPayload["quantities"];
 }) {
   const { sizeGroups, plain, numara } = groupYasPastaProducts(products);
+  const hasSize = sizeGroups.length > 0 || numara.length > 0;
+  if (!hasSize && plain.length === 0) {
+    return <EmptyProductTable cariler={cariler} />;
+  }
   return (
     <>
-      <YasPastaSizeTable
-        sizeGroups={sizeGroups}
-        numara={numara}
-        cariler={cariler}
-        quantities={quantities}
-      />
-      <PlainTable
-        products={plain}
-        cariler={cariler}
-        quantities={quantities}
-        caption="Tek ad (boy / numara yok)"
-      />
+      {hasSize ? (
+        <YasPastaSizeTable
+          sizeGroups={sizeGroups}
+          numara={numara}
+          cariler={cariler}
+          quantities={quantities}
+        />
+      ) : null}
+      {plain.length > 0 ? (
+        <PlainTable
+          products={plain}
+          cariler={cariler}
+          quantities={quantities}
+          caption="Tek ad (boy / numara yok)"
+        />
+      ) : null}
     </>
+  );
+}
+
+export function EmptyReportSheet({ data }: { data: ReportPayload }) {
+  return (
+    <article
+      className="sheet print-sheet sheet-plain"
+      data-print-orient="portrait"
+      data-report-source={data.source}
+    >
+      <header className="sheet-head">
+        <div>
+          <div className="kicker">{data.dateLabel}</div>
+          <h1>Sipariş formu</h1>
+          <p className="lede">
+            Ürün, görsel, miktar ve cari sütunları kayıtlı SQL sorgularından gelir.
+          </p>
+        </div>
+      </header>
+      <EmptyProductTable cariler={data.cariler} />
+      <p className="sheet-foot">
+        Boş hücre sipariş yok. Toplam, satırdaki cari miktarlarının toplamıdır.
+      </p>
+    </article>
   );
 }
 
@@ -269,7 +317,12 @@ export function ReportSheet({
   group: AnaGrup;
   data: ReportPayload;
 }) {
-  const products = data.products.filter((p) => p.grupKod === group.kod);
+  const ordered = new Set(
+    data.quantities.filter((row) => row.miktar > 0).map((row) => row.urunKod),
+  );
+  const products = data.products.filter(
+    (product) => product.grupKod === group.kod && ordered.has(product.kod),
+  );
   const lede = group.yaspasta
     ? "N0–N3’lü ürünler boy satırlı tabloda. Tek adlı ürünler (numara değil) aynı formda ayrı tabloda; her biri bir satır."
     : "Her ürün tek satır. N0–N3 boyu yok. Miktar seçilen sipariş carilerine dağıtılır.";
@@ -278,6 +331,7 @@ export function ReportSheet({
     <article
       className={`sheet print-sheet ${group.yaspasta ? "sheet-yas" : "sheet-plain"}`}
       data-print-orient={group.yaspasta ? "landscape" : "portrait"}
+      data-report-source={data.source}
     >
       <header className="sheet-head">
         <div>
@@ -288,12 +342,14 @@ export function ReportSheet({
           </h1>
           <p className="lede">{lede}</p>
         </div>
-        <span className="badge no-print">
-          <i />
-          {data.source === "mock" ? "ÖRNEK VERİ" : "CANLI SQL"}
-        </span>
+        {data.source === "sql" ? (
+          <span className="badge no-print">
+            <i />
+            CANLI SQL
+          </span>
+        ) : null}
       </header>
-      {group.yaspasta ? (
+      {products.length === 0 ? null : group.yaspasta ? (
         <YasPastaForm
           products={products}
           cariler={data.cariler}
