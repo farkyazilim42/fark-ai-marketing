@@ -61,6 +61,12 @@ export type PublicSettings = {
   selectedCariKodlari: string[];
   availableCariler: Cari[];
   configPath?: string;
+  crypto?: {
+    mode: "safeStorage" | "local-key" | string;
+    platform?: string;
+    hostname?: string;
+    keyFile?: string | null;
+  };
 };
 
 export type BagciAPI = {

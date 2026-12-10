@@ -2,7 +2,10 @@ import type { SiparisSatir, Urun } from "../types";
 
 const BOY_RE = /^(.*?)[\s\-_]*(N[0-3])\s*$/i;
 
-export function parseBoyFromName(ad: string): { base: string; boy: string | null } {
+export function parseBoyFromName(ad: string): {
+  base: string;
+  boy: string | null;
+} {
   const m = ad.trim().match(BOY_RE);
   if (m) return { base: m[1].trim() || ad.trim(), boy: m[2].toUpperCase() };
   return { base: ad.trim(), boy: null };
@@ -17,17 +20,28 @@ export type YasPastaGroup = {
   boyKodlari: Map<string, string[]>;
 };
 
-/** Aynı ürün adı + farklı N0–N3 → tek grup (Yaşpasta boy satırları). */
+/**
+ * Yaşpasta ayırımı (DB ürün adına göre):
+ * - ad sonunda N0–N3 → boy satırlı grid
+ * - numaraPasta → numara listesi (boy kolonsuz)
+ * - tek ad (N0–N3 yok, numara değil) → ayrı düz tablo
+ */
 export function groupYasPastaProducts(products: Urun[]): {
-  groups: YasPastaGroup[];
+  sizeGroups: YasPastaGroup[];
+  plain: Urun[];
   numara: Urun[];
 } {
   const numara = products.filter((p) => p.numaraPasta);
-  const normal = products.filter((p) => !p.numaraPasta);
+  const rest = products.filter((p) => !p.numaraPasta);
   const byBase = new Map<string, YasPastaGroup>();
+  const plain: Urun[] = [];
 
-  for (const p of normal) {
+  for (const p of rest) {
     const parsed = parseBoyFromName(p.ad);
+    if (!parsed.boy) {
+      plain.push(p);
+      continue;
+    }
     const base = parsed.base;
     const key = base.toLocaleLowerCase("tr");
     let g = byBase.get(key);
@@ -42,13 +56,12 @@ export function groupYasPastaProducts(products: Urun[]): {
       byBase.set(key, g);
     }
     if (!g.imageSrc && p.imageSrc) g.imageSrc = p.imageSrc;
-    const boy = parsed.boy || "N2";
-    const list = g.boyKodlari.get(boy) ?? [];
+    const list = g.boyKodlari.get(parsed.boy) ?? [];
     list.push(p.kod);
-    g.boyKodlari.set(boy, list);
+    g.boyKodlari.set(parsed.boy, list);
   }
 
-  return { groups: [...byBase.values()], numara };
+  return { sizeGroups: [...byBase.values()], plain, numara };
 }
 
 export function qtyForCodes(
@@ -61,13 +74,8 @@ export function qtyForCodes(
   for (const row of quantities) {
     if (!set.has(row.urunKod)) continue;
     const rowBoy = row.boy ? String(row.boy).toUpperCase() : null;
-    // Match explicit boy, or null boy when this size is a separate stock code
     if (boy != null) {
       if (rowBoy != null && rowBoy !== boy) continue;
-      if (rowBoy == null) {
-        // quantity without boy: count only if this stock code is mapped to this boy
-        // (caller passes codes for that boy only)
-      }
     } else if (rowBoy != null) {
       continue;
     }

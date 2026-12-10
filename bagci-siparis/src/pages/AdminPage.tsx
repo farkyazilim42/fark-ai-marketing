@@ -231,6 +231,17 @@ export function AdminPage({ onBack }: Props) {
         {settings.configPath ? (
           <p className="hint">Yerel config: {settings.configPath}</p>
         ) : null}
+        {settings.crypto ? (
+          <p className="hint">
+            Şifre / kullanıcı kaydı:{" "}
+            {settings.crypto.mode === "safeStorage"
+              ? "OS korumalı (Windows DPAPI / Keychain)"
+              : "yerel AES anahtarı"}
+            {settings.crypto.keyFile
+              ? ` — anahtar: ${settings.crypto.keyFile}`
+              : ""}
+          </p>
+        ) : null}
       </section>
 
       <section className="admin-card">
@@ -271,7 +282,8 @@ export function AdminPage({ onBack }: Props) {
               (0/1), görsel: <code>image</code> / <code>image_src</code> /{" "}
               <code>image_url</code> / <code>image_path</code> / <code>resim</code>{" "}
               / <code>sto_resim</code> (binary/base64 <em>veya</em> URL/yol). Aynı
-              ad + N0–N3 → raporda tek ürün boy satırları.
+              ad sonunda N0–N3 → boy satırlı tablo; tek ad (numara değil) →
+              aynı Yaşpasta formunda ayrı tablo.
             </li>
             <li>
               <code>cariler</code>: <code>kod</code>, <code>ad</code>

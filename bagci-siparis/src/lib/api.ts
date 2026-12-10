@@ -25,6 +25,7 @@ function defaultSettings(): PublicSettings {
     selectedCariKodlari: MOCK_CARILER.map((c) => c.kod),
     availableCariler: MOCK_CARILER,
     configPath: "localStorage (web önizleme)",
+    crypto: { mode: "none-web-preview" },
   };
 }
 
@@ -91,6 +92,7 @@ const browserFallback: BagciAPI = {
       selectedCariKodlari: payload.selectedCariKodlari,
       availableCariler: MOCK_CARILER,
       configPath: "localStorage (web önizleme)",
+      crypto: { mode: "none-web-preview" },
     };
     writeLocal(settings, password);
     return { ok: true, settings };

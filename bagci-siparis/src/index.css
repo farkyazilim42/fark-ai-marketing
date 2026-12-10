@@ -346,12 +346,31 @@ tr.subhead td {
   border-radius: 8px;
   background: #f6efe8;
 }
+.sheet-block {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.sheet-block-title {
+  margin: 0;
+  padding: 10px 14px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5c4636;
+  background: #f7f1ea;
+}
 .sheet-foot {
   padding: 8px 14px 10px;
   color: var(--muted);
   font-size: 12px;
   border-top: 1px solid var(--line);
   background: #fffdfb;
+}
+@media print {
+  .sheet-block {
+    break-inside: avoid;
+  }
 }
 tbody tr:hover td { background: #f8f1e6; }
 tbody tr:hover td.tot { background: #f0e4d4; }
