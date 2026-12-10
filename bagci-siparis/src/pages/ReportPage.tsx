@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ReportSheet } from "../components/ReportSheet";
 import { getAPI } from "../lib/api";
+import { todayYmd } from "../lib/dates";
 import type { ReportPayload } from "../types";
 
 type Props = {
@@ -11,12 +12,16 @@ export function ReportPage({ onOpenAdmin }: Props) {
   const [data, setData] = useState<ReportPayload | null>(null);
   const [active, setActive] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
+  const [baslangic, setBaslangic] = useState(todayYmd);
+  const [bitis, setBitis] = useState(todayYmd);
 
-  async function refresh() {
+  async function refresh(range = { baslangic, bitis }) {
     setError(null);
     try {
-      const payload = await getAPI().loadReport();
+      const payload = await getAPI().loadReport(range);
       setData(payload);
+      if (payload.baslangic) setBaslangic(payload.baslangic);
+      if (payload.bitis) setBitis(payload.bitis);
       setActive((prev) =>
         payload.groups.some((g) => g.kod === prev)
           ? prev
@@ -28,7 +33,8 @@ export function ReportPage({ onOpenAdmin }: Props) {
   }
 
   useEffect(() => {
-    void refresh();
+    void refresh({ baslangic: todayYmd(), bitis: todayYmd() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- initial load only
   }, []);
 
   const groupCounts = useMemo(() => {
@@ -70,11 +76,15 @@ export function ReportPage({ onOpenAdmin }: Props) {
           ))}
         </div>
         <p className="side-note">
-          Sütunlar ayarlarda seçilen sipariş carileridir. SQL yoksa örnek veri
-          kullanılır.
+          Ana gruplar, stoklar (görsel) ve sipariş miktarları Mikro SQL’den gelir.
+          Yalnız açık siparişler. Sütunlar ayarlardaki carilerdir.
         </p>
         <div className="side-actions">
-          <button type="button" className="btn side" onClick={() => void refresh()}>
+          <button
+            type="button"
+            className="btn side"
+            onClick={() => void refresh()}
+          >
             Yenile
           </button>
           <button type="button" className="btn side" onClick={onOpenAdmin}>
@@ -84,6 +94,31 @@ export function ReportPage({ onOpenAdmin }: Props) {
       </aside>
 
       <main className="main">
+        <div className="date-bar">
+          <label>
+            Başlangıç
+            <input
+              type="date"
+              value={baslangic}
+              onChange={(e) => setBaslangic(e.target.value)}
+            />
+          </label>
+          <label>
+            Bitiş
+            <input
+              type="date"
+              value={bitis}
+              onChange={(e) => setBitis(e.target.value)}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => void refresh({ baslangic, bitis })}
+          >
+            Uygula
+          </button>
+        </div>
         {data?.banner ? <div className="banner">{data.banner}</div> : null}
         {error ? <div className="banner error">{error}</div> : null}
         {!data ? <p className="loading">Rapor yükleniyor…</p> : null}

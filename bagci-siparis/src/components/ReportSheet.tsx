@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ProductThumb } from "./ProductThumb";
 import type { AnaGrup, Cari, ReportPayload, Urun } from "../types";
+import { groupYasPastaProducts, qtyForCodes } from "../lib/pasta-group";
 
 function qtyMap(
   quantities: ReportPayload["quantities"],
@@ -74,35 +75,48 @@ function YasPastaTable({
   cariler: Cari[];
   quantities: ReportPayload["quantities"];
 }) {
-  const normal = products.filter((p) => !p.numaraPasta);
-  const numara = products.filter((p) => p.numaraPasta);
+  const { groups, numara } = groupYasPastaProducts(products);
   const colSpan = 3 + cariler.length + 1;
 
   let band = false;
   const rows: ReactNode[] = [];
 
-  for (const product of normal) {
-    const sizes = ["N0", "N1", "N2", "N3"].filter((boy) => {
-      const m = qtyMap(quantities, product.kod, boy);
-      return [...m.values()].some((v) => v > 0);
-    });
-    const useSizes = sizes.length > 0 ? sizes : ["N2"];
+  for (const product of groups) {
+    const sizeOrder = ["N0", "N1", "N2", "N3"].filter((boy) =>
+      product.boyKodlari.has(boy),
+    );
+    // Also include sizes that appear only in quantity rows for these codes
+    const allCodes = [...product.boyKodlari.values()].flat();
+    for (const boy of ["N0", "N1", "N2", "N3"]) {
+      if (sizeOrder.includes(boy)) continue;
+      const m = qtyForCodes(quantities, allCodes, boy);
+      if ([...m.values()].some((v) => v > 0)) sizeOrder.push(boy);
+    }
+    const useSizes =
+      sizeOrder.length > 0
+        ? ["N0", "N1", "N2", "N3"].filter((b) => sizeOrder.includes(b))
+        : ["N2"];
     const isBand = band;
     band = !band;
     useSizes.forEach((boy, idx) => {
-      const map = qtyMap(quantities, product.kod, boy);
+      const codes = product.boyKodlari.get(boy) ?? allCodes;
+      const map = qtyForCodes(quantities, codes, boy);
       rows.push(
         <tr
-          key={`${product.kod}-${boy}`}
+          key={`${product.key}-${boy}`}
           className={`${idx === 0 ? "prod-start" : ""} ${isBand ? "band" : ""}`.trim()}
         >
           {idx === 0 ? (
             <>
               <td className="img" rowSpan={useSizes.length}>
-                <ProductThumb imageKey={product.imageKey} imageSrc={product.imageSrc} name={product.ad} />
+                <ProductThumb
+                  imageKey={product.imageKey}
+                  imageSrc={product.imageSrc}
+                  name={product.name}
+                />
               </td>
               <td className="name" rowSpan={useSizes.length}>
-                {product.ad}
+                {product.name}
               </td>
             </>
           ) : null}

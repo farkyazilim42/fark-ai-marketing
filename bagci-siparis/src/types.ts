@@ -24,11 +24,18 @@ export type SiparisSatir = {
   miktar: number;
 };
 
+export type ReportDateRange = {
+  baslangic: string; // YYYY-MM-DD
+  bitis: string;
+};
+
 export type ReportPayload = {
   source: "sql" | "mock";
   banner: string | null;
   dateLabel: string;
   shortDate?: string;
+  baslangic?: string;
+  bitis?: string;
   groups: AnaGrup[];
   products: Urun[];
   cariler: Cari[];
@@ -80,7 +87,7 @@ export type BagciAPI = {
     encrypt: boolean;
     trustServerCertificate: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
-  loadReport: () => Promise<ReportPayload>;
+  loadReport: (range?: ReportDateRange) => Promise<ReportPayload>;
 };
 
 declare global {

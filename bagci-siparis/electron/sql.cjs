@@ -47,7 +47,7 @@ async function testSqlConnection(conn) {
   }
 }
 
-async function runQuery(conn, queryText) {
+async function runQuery(conn, queryText, params = {}) {
   const cleaned = String(queryText || "")
     .split("\n")
     .filter((line) => !line.trim().startsWith("--"))
@@ -55,7 +55,11 @@ async function runQuery(conn, queryText) {
     .trim();
   if (!cleaned) return [];
   return withMssql(conn, async (pool) => {
-    const result = await pool.request().query(cleaned);
+    const request = pool.request();
+    for (const [key, value] of Object.entries(params || {})) {
+      request.input(key, value);
+    }
+    const result = await request.query(cleaned);
     return result.recordset || [];
   });
 }
