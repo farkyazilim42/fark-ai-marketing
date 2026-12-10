@@ -12,6 +12,8 @@ export type Urun = {
   ad: string;
   grupKod: string;
   imageKey: string;
+  /** Mikro görseli: data URL, http(s) URL veya yerel dosya yolu (file://) */
+  imageSrc?: string | null;
   numaraPasta?: boolean;
 };
 

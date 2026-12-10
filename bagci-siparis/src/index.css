@@ -310,6 +310,11 @@ tr.subhead td {
   text-align: left;
 }
 .thumb { width: 40px; height: 40px; display: block; margin: 0 auto; }
+.thumb-photo {
+  object-fit: cover;
+  border-radius: 8px;
+  background: #f6efe8;
+}
 .sheet-foot {
   padding: 8px 14px 10px;
   color: var(--muted);
@@ -468,4 +473,23 @@ tr.subhead:hover td { background: #efe4d6; }
   .sheet { box-shadow: none; border: none; }
   thead th { position: static; }
   @page { size: A4 landscape; margin: 10mm; }
+}
+
+.query-docs {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f7f1ea;
+  border: 1px solid #e4d6c8;
+  color: #4a3428;
+  font-size: 13px;
+}
+.query-docs ul { margin: 8px 0 0; padding-left: 18px; }
+.query-docs li { margin: 4px 0; }
+.query-docs code {
+  font-size: 12px;
+  background: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid #e4d6c8;
 }

@@ -258,6 +258,30 @@ export function AdminPage({ onBack }: Props) {
         <p className="hint">
           Mikro şeması netleşince bu metinleri güncelleyin; yeniden dağıtım gerekmez.
         </p>
+        <div className="query-docs">
+          <strong>Beklenen kolonlar</strong>
+          <ul>
+            <li>
+              <code>anaGruplar</code>: <code>kod</code>, <code>ad</code>,{" "}
+              <code>yaspasta</code> (0/1)
+            </li>
+            <li>
+              <code>urunler</code>: <code>kod</code>, <code>ad</code>,{" "}
+              <code>grup_kod</code>, <code>numara_pasta</code> (0/1), görsel:{" "}
+              <code>image</code> / <code>image_src</code> / <code>image_url</code> /{" "}
+              <code>image_path</code> / <code>resim</code> / <code>sto_resim</code>{" "}
+              (binary/base64 <em>veya</em> http(s)/dosya yolu)
+            </li>
+            <li>
+              <code>cariler</code>: <code>kod</code>, <code>ad</code>
+            </li>
+            <li>
+              <code>siparisMiktarlari</code>: <code>urun_kod</code>,{" "}
+              <code>boy</code> (N0–N3 veya boş), <code>cari_kod</code>,{" "}
+              <code>miktar</code>
+            </li>
+          </ul>
+        </div>
         {(
           [
             ["anaGruplar", "Ana gruplar"],

@@ -99,7 +99,7 @@ function YasPastaTable({
           {idx === 0 ? (
             <>
               <td className="img" rowSpan={useSizes.length}>
-                <ProductThumb imageKey={product.imageKey} name={product.ad} />
+                <ProductThumb imageKey={product.imageKey} imageSrc={product.imageSrc} name={product.ad} />
               </td>
               <td className="name" rowSpan={useSizes.length}>
                 {product.ad}
@@ -124,7 +124,7 @@ function YasPastaTable({
       rows.push(
         <tr key={product.kod} className={i % 2 ? "band" : undefined}>
           <td className="img">
-            <ProductThumb imageKey={product.imageKey} name={product.ad} />
+            <ProductThumb imageKey={product.imageKey} imageSrc={product.imageSrc} name={product.ad} />
           </td>
           <td className="name" colSpan={2}>
             {product.ad}
@@ -191,7 +191,7 @@ function PlainTable({
               className={`prod-start ${i % 2 ? "band" : ""}`.trim()}
             >
               <td className="img">
-                <ProductThumb imageKey={product.imageKey} name={product.ad} />
+                <ProductThumb imageKey={product.imageKey} imageSrc={product.imageSrc} name={product.ad} />
               </td>
               <td className="name">{product.ad}</td>
               <QtyCells cariler={cariler} map={map} />

@@ -7,14 +7,22 @@ SELECT
 FROM STOK_ANA_GRUPLARI
 ORDER BY agradi;`,
 
-  urunler: `-- Ürünler + görsel anahtarı (beklenen: kod, ad, grup_kod, image_key, numara_pasta [0/1])
+  urunler: `-- Ürünler + Mikro görsel (beklenen kolonlar:
+--   kod, ad, grup_kod, numara_pasta [0/1],
+--   image | image_src | image_url | image_path | resim | sto_resim  → binary/base64 VEYA URL/yol)
+-- Görsel kolonunu kendi Mikro şemanıza göre seçin (ör. STOK_RESIMLERI join).
 SELECT
   sto_kod AS kod,
   sto_isim AS ad,
   sto_anagrup_kod AS grup_kod,
-  COALESCE(sto_resim_url, sto_kod) AS image_key,
-  CASE WHEN sto_isim LIKE N'%No %' OR sto_isim LIKE N'% No%' THEN 1 ELSE 0 END AS numara_pasta
+  CASE WHEN sto_isim LIKE N'%No %' OR sto_isim LIKE N'% No%' THEN 1 ELSE 0 END AS numara_pasta,
+  -- Örnek A: dosya yolu / URL
+  -- sto_resim_yolu AS image_path
+  -- Örnek B: binary (varbinary) → uygulama data URL yapar
+  -- sr.resim AS image
+  CAST(NULL AS varbinary(max)) AS image
 FROM STOKLAR
+-- LEFT JOIN STOK_RESIMLERI sr ON sr.sto_kod = STOKLAR.sto_kod
 WHERE sto_pasif_fl = 0
 ORDER BY sto_isim;`,
 
